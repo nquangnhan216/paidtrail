@@ -26,6 +26,8 @@ There are no environment variables, keys or accounts to set up. `npm run demo` c
 | Looped | The freelancer's own money went through a friend to a "client" and came back as pay | Warning signs found |
 | Lookalike | Paid in a token someone made up and named USDC | Problem found |
 
+The freelancers, clients and friends in the samples are test accounts that the demo script made. The payments, confirmations and published statements are real testnet transactions. The demo also changes one digit of the honest link and checks that it fails.
+
 To try real history, open `/check` and enter any mainnet account that receives USDC.
 
 Tests: `npm test` for the checks, reader and website, and `cargo test` for the contract (needs [Rust](https://rustup.rs)).
@@ -34,9 +36,9 @@ Tests: `npm test` for the checks, reader and website, and `cargo test` for the c
 
 1. **The freelancer** connects a wallet, picks the payments that were income, and sees what a reader would see. Then they sign once to publish the statement's fingerprint.
 2. **Each payer** can open a link and sign once to confirm that their payments were for work. They can withdraw that later.
-3. **The reader** opens the statement link. The page reads everything from Stellar again. It trusts nothing in the link except which payments to look at, and changing even one digit breaks the fingerprint.
+3. **The reader** opens the statement link. The page reads everything from Stellar again. The link only says which account, period and payments to look at, plus the name the freelancer typed, which is marked as not verified. Changing even one digit breaks the fingerprint.
 
-There is no server and no database. The statement travels in the part of the link after `#`, which browsers don't send to the web host. The name and the list of payments are never put on-chain.
+Paidtrail has no server or database of its own. It reads Stellar's public servers directly. The statement travels in the part of the link after `#`, which browsers don't send to the web host. The name and the list of payments are never put on-chain.
 
 ### What it checks
 
@@ -45,7 +47,7 @@ There is no server and no database. The statement travels in the part of the lin
 | Statement | Edited, cancelled or expired statements, and ones the account's owner never published |
 | Payments | Payments that don't exist, failed, went to someone else, or fall outside the period |
 | Token | Lookalikes. Anyone can issue a token called USDC, so the issuer has to be Circle |
-| Direct loop | The freelancer sent the payer 10% or more of what the payer paid them, including as a claimable balance |
+| Direct loop | The freelancer sent the payer 10% or more of what the payer paid them, more than 5 XLM, or any other token. Claimable balances count too |
 | One-step loop | The same, but through one other account. Small amounts by different routes are added up |
 | Payer origin | The freelancer created the payer's account |
 | Confirmation | Payers who haven't confirmed, or whose confirmation doesn't cover every payment |
@@ -114,6 +116,7 @@ stellar contract deploy --wasm target/wasm32v1-none/release/paidtrail.wasm --sou
 - Smart-contract wallets (addresses starting with C) can't publish or confirm. Payments from them are shown, but their history isn't checked.
 - Claimable balances aren't counted as income.
 - The contract hasn't been audited.
+- Confirming, publishing and cancelling were tested on testnet with generated keys. The wallet picker opens, but signing hasn't been tried with each wallet in it.
 - Stellar's public server keeps about a year of mainnet history. A period starting more than about nine months ago shows as "Not fully checked".
 - Very busy accounts take a minute or two to check, and only their newest 5,000 operations are read.
 - Anyone could copy this site and make a version that always passes. Readers should check the web address.

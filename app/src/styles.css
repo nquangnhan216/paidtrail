@@ -156,3 +156,13 @@ input:not([type="checkbox"]), select { font: inherit; color: inherit; background
   .check, .trail-row, tr { break-inside: avoid; }
   .scroll { overflow: visible; }
 }
+
+/* Creating and confirming */
+.step { background: var(--sheet); border-radius: 3px; padding: clamp(1.25rem, 4vw, 2.25rem) clamp(1.25rem, 4vw, 3rem); display: grid; gap: 1rem; min-width: 0; box-shadow: 0 1px 0 var(--rule); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1rem; }
+.pair > div { display: grid; gap: 0.5rem; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+input[type="checkbox"] { width: 1.3rem; height: 1.3rem; accent-color: var(--stamp); display: block; }
+.copy { display: grid; gap: 0.35rem; }
+.copy label { font-weight: 600; }
+.copy > div { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }

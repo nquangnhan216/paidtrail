@@ -15,7 +15,7 @@ export const NETWORKS: Record<Network, NetworkConfig> = {
     rpc: "https://soroban-testnet.stellar.org",
     passphrase: "Test SDF Network ; September 2015",
     explorer: "https://stellar.expert/explorer/testnet",
-    contract: null,
+    contract: "CCZQQUJ6QC5I4FOAC4EYWB5H6QLSWP7SKTVXGBJCXIB2Z2B4ENWTH3L7",
   },
   public: {
     horizon: "https://horizon.stellar.org",

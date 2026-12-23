@@ -1,0 +1,6 @@
+{
+  "contract": "CCZQQUJ6QC5I4FOAC4EYWB5H6QLSWP7SKTVXGBJCXIB2Z2B4ENWTH3L7",
+  "deployTransaction": "6b911b604ea0763ab83917c46dab81dfd377861dceeb872d1bd454b676226ad2",
+  "wasmHash": "b04d4aaaf57b9716d3ce437cebf9b6c80261055652609773a00a1a7d4b246da1",
+  "tools": { "sorobanSdk": "30.1.0", "stellarCli": "30.1.0", "rust": "1.100.1" }
+}

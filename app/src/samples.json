@@ -1,0 +1,32 @@
+{
+  "honest": {
+    "link": "/s#eyJ2IjoxLCJuZXR3b3JrIjoidGVzdG5ldCIsImNvbnRyYWN0IjoiQ0NaUVFVSjZRQzVJNEZPQUM0RVlXQjVINlFMU1dQN1NLVFZYR0JKQ1hJQjJaMkI0RU5XVEgzTDciLCJhY2NvdW50IjoiR0RSN0tDN0lUUTRNVU1WUDZCWE82SEIzSUkyRlM1R0VGREI0NlI0Nks2QlZISEFUR1BFUlRRNFIiLCJmcm9tIjoxNzk4MDQ2OTczLCJ0byI6MTc5ODA0Njk3OCwicGF5bWVudHMiOlsiMjc1MDc4MTgxMjY5MjE3MjkiLCIyNzUwNzgxODEyNjkzODExMyIsIjI3NTA3ODIyNDIxOTM0MDgxIl0sIm5hbWUiOiJTYW1wbGU6IGhvbmVzdCIsImlzc3VlZCI6MTc5ODA0Njk3OX0",
+    "transactions": {
+      "client A pays 40 USDC": "f283e4ffd4eb465042e01f095ff994fea1fb8f3e023d18647d5e5c0e6ce2ab93",
+      "client B pays 25 USDC": "4391475a5a66b4367b06fdfcef047f765b23738643ae8cb88f4938d74187c127",
+      "client A pays 35 USDC": "5c79ae981ff4ab840be99555dcbcde96332765f92dec48a37074125d155127d0",
+      "payer 1 confirms": "fba0a4351167c6209a81abcf40eed575d2ff4c3914609d5a6c663cea18fb1bce",
+      "payer 2 confirms": "ab6dfa37f98c5488c5ecd6057ec8767f4a64f83378a9ab55b84b49672ccc62a8",
+      "statement published": "db6a3293f8e4a82614a28ce43800105fdf452463033b11295de6b0511ced2203"
+    }
+  },
+  "looped": {
+    "link": "/s#eyJ2IjoxLCJuZXR3b3JrIjoidGVzdG5ldCIsImNvbnRyYWN0IjoiQ0NaUVFVSjZRQzVJNEZPQUM0RVlXQjVINlFMU1dQN1NLVFZYR0JKQ1hJQjJaMkI0RU5XVEgzTDciLCJhY2NvdW50IjoiR0JVT1hSWUNDTUE1QTM0T0xUU0Q0SVBYTDZERDI3UTNDNkYzNDJUVzdMUVZJNVBDQzc0QzNVWjUiLCJmcm9tIjoxNzk4MDQ2OTc4LCJ0byI6MTc5ODA0Njk3OCwicGF5bWVudHMiOlsiMjc1MDc4MjI0MjE5MjE3OTMiXSwibmFtZSI6IlNhbXBsZTogbG9vcGVkIiwiaXNzdWVkIjoxNzk4MDQ2OTc4fQ",
+    "transactions": {
+      "freelancer sends 50 USDC to a middle account": "3a900d1ba3ff65be22e15fff99fa53c87c6d4881e2f353db16db74b095b19033",
+      "middle account sends 50 USDC to the client": "74c06fda460ddb616bbd56357616457b215fb513ef163573afe158573b49aa1b",
+      "client pays the freelancer 48 USDC": "b990cb6b4444778a5c399e967a270d83008fa0b9b918a7938eabc6e7d23d2b1f",
+      "payer 1 confirms": "4355ff39a77014500219aa8c77bde9d2e75a1a5a635b3d37e8f313547109d28e",
+      "statement published": "d970e7cff740127f69506b944c09594867fd18f5b1d31a16c8b4ceef06d5ec95"
+    }
+  },
+  "lookalike": {
+    "link": "/s#eyJ2IjoxLCJuZXR3b3JrIjoidGVzdG5ldCIsImNvbnRyYWN0IjoiQ0NaUVFVSjZRQzVJNEZPQUM0RVlXQjVINlFMU1dQN1NLVFZYR0JKQ1hJQjJaMkI0RU5XVEgzTDciLCJhY2NvdW50IjoiR0RQVTJJR1hPTTMyUVhTQ0ZLVFIyVVdXSU5OWlpHVFhJQU1IU1o2NE1YVFVPQTZZWUhJR1lZTDIiLCJmcm9tIjoxNzk4MDQ2OTczLCJ0byI6MTc5ODA0Njk3MywicGF5bWVudHMiOlsiMjc1MDc4MTgxMjY5NDYzMDUiXSwibmFtZSI6IlNhbXBsZTogbG9va2FsaWtlIHRva2VuIiwiaXNzdWVkIjoxNzk4MDQ2OTczfQ",
+    "transactions": {
+      "someone issues their own token named USDC": "9937057bb7a4e5ada65bb33044979513fa565265829a373fc155ec27c95c32cb",
+      "client pays 100 of it": "f96d716407695b972ecc411596ba33037b5dff352f7d3797e93f736e80bb5516",
+      "payer 1 confirms": "b120dea6c5d53d1b648da0073f386091b12998ac71d318c17a3c44082e265a7c",
+      "statement published": "a99dd1618bd5d436e44f5bb84c7d55a2ae454533eda07f84385ddcbf0f5efdbf"
+    }
+  }
+}

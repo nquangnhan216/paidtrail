@@ -1,4 +1,6 @@
-import type { Statement } from "./types.ts";
+import { isTrusted } from "./amount.ts";
+import type { History } from "./checks.ts";
+import type { Network, Statement } from "./types.ts";
 
 export const MAX_PAYMENTS = 200;
 export const MAX_PAYERS = 20;
@@ -92,4 +94,12 @@ export function decodeStatement(text: string, expectedContract: string): Stateme
   const fault = value.contract === expectedContract ? findFault(value) : "it names no contract";
   if (fault) throw new LinkError("invalid", `This link isn't a valid statement: ${fault}.`);
   return value as Statement;
+}
+
+/** Payments that can count as income: USDC or EURC from someone else, in the period. Newest first, at most 200. */
+export function choosePayments(history: History, network: Network, from: number, to: number): { ids: string[]; total: number } {
+  const chosen = history.transfers
+    .filter((t) => t.to === history.account && t.from !== history.account && !!t.amount && isTrusted(network, t.asset) && t.at >= from && t.at <= to)
+    .sort((a, b) => b.at - a.at);
+  return { ids: chosen.slice(0, MAX_PAYMENTS).map((t) => t.id), total: chosen.length };
 }

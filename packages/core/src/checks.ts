@@ -130,7 +130,7 @@ function checkPayments({ statement: s, listed }: AnalysisInput, valid: Transfer[
     else if (t.at < s.from || t.at > s.to) report("problem", id, `Payment ${id} is outside the statement's period.`);
   }
   if (!findings.length)
-    findings.push({ check: "payments", level: "ok", message: `All ${plural(valid.length, "payment")} found on the ledger.`, transferIds: [] });
+    findings.push({ check: "payments", level: "ok", message: valid.length === 1 ? "The payment was found on the ledger." : `All ${valid.length} payments were found on the ledger.`, transferIds: [] });
   return findings;
 }
 
@@ -216,7 +216,7 @@ function checkOrigin({ statement: s, origins }: AnalysisInput, payers: Payer[]):
   return findings;
 }
 
-function checkConfirmations({ confirmations }: AnalysisInput, payers: Payer[]): Finding[] {
+function checkConfirmations({ confirmations, busy }: AnalysisInput, payers: Payer[]): Finding[] {
   const findings: Finding[] = [];
   for (const { address: payer, confirmed, payments } of payers) {
     if (confirmed) continue;
@@ -226,7 +226,7 @@ function checkConfirmations({ confirmations }: AnalysisInput, payers: Payer[]): 
       check: "confirmation", level: value === "unknown" ? "unknown" : "note", payer, transferIds: ids(outside),
       message: value === "unknown" ? "Couldn't check whether this payer confirmed."
         : value ? `This payer's confirmation doesn't cover ${outside.length} of their ${plural(payments.length, "payment")}.`
-        : "This payer hasn't confirmed that their payments were for work.",
+        : `This payer hasn't confirmed that their payments were for work.${busy[payer] === true ? " It's a busy account, like an exchange. People can also withdraw their own money from an exchange, so ask who sent this." : ""}`,
     });
   }
   if (!findings.length) findings.push({ check: "confirmation", level: "ok", message: "Every payer confirmed that their payments were for work.", transferIds: [] });
@@ -274,6 +274,8 @@ function groupMonths(counted: Transfer[]): Analysis["months"] {
   return [...months].map(([month, totals]) => ({ month, totals }));
 }
 
+const PAYER_CHECKS = ["direct-loop", "one-step-loop", "origin", "confirmation"] as const;
+
 export function analyse(input: AnalysisInput): Analysis {
   const { statement: s } = input;
   const trusted = (asset: Asset) => isTrusted(s.network, asset);
@@ -286,10 +288,9 @@ export function analyse(input: AnalysisInput): Analysis {
     ...checkStatement(input),
     ...checkPayments(input, valid),
     ...checkToken(found, trusted),
-    ...checkDirectLoop(input, payers, trusted),
-    ...checkOneStepLoop(input, payers, trusted),
-    ...checkOrigin(input, payers),
-    ...checkConfirmations(input, payers),
+    ...(payers.length
+      ? [...checkDirectLoop(input, payers, trusted), ...checkOneStepLoop(input, payers, trusted), ...checkOrigin(input, payers), ...checkConfirmations(input, payers)]
+      : PAYER_CHECKS.map((check): Finding => ({ check, level: "note", message: "No payment counts as income, so there was no payer to check.", transferIds: [] }))),
     ...checkLeftOut(input, trusted),
   ];
   const has = (level: Level) => findings.some((f) => f.level === level);

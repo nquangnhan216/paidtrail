@@ -224,3 +224,27 @@ test("nothing claims more than was checked", () => {
   expect(messages.length).toBeGreaterThan(200);
   for (const message of messages) expect(message).not.toMatch(/genuine|verified income|undefined|\[object/i);
 });
+
+test("one payment isn't described as several", () => {
+  const found = (listed: Transfer[]) => run({ listed }).findings.find((f) => f.check === "payments")!.message;
+  expect(found([pay(CLIENT, ME, "1")])).toBe("The payment was found on the ledger.");
+  expect(found(honest())).toBe("All 2 payments were found on the ledger.");
+});
+
+test("with no counted payments, the payer checks don't claim to have passed", () => {
+  const a = run({ listed: [pay(CLIENT, ME, "100", FAKE)] });
+  for (const check of ["direct-loop", "one-step-loop", "origin", "confirmation"] as const) expect(levels(a, check)).toEqual(["note"]);
+  expect(a.findings.map((f) => f.message).join()).not.toContain("Every payer");
+});
+
+test("an unconfirmed payer that looks like an exchange is pointed out", () => {
+  const note = (busy: boolean | "unknown", confirmed: boolean) => run({
+    listed: [pay(CLIENT, ME, "100")], change: (i) => { i.busy[CLIENT] = busy; if (!confirmed) i.confirmations[CLIENT] = null; },
+  });
+  const message = (a: Analysis) => a.findings.find((f) => f.check === "confirmation")!.message;
+  expect(message(note(true, false))).toContain("exchange");
+  expect(note(true, false).result).toBe("clear");
+  expect(message(note(false, false))).not.toContain("exchange");
+  expect(message(note("unknown", false))).not.toContain("exchange");
+  expect(message(note(true, true))).not.toContain("exchange");
+});

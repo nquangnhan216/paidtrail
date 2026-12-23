@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fingerprint, parseAmount, type Asset, type Confirmation, type History, type Listed, type Origin, type Statement, type StatementRecord, type Transfer } from "@paidtrail/core";
-import { loadAnalysis } from "../src/load.ts";
+import { loadAnalysis, rememberHistory } from "../src/load.ts";
 
 const g = (letter: string) => "G" + letter.repeat(55);
 const [ME, CLIENT, MIDDLE, STRANGER] = [g("A"), g("B"), g("D"), g("E")] as [string, string, string, string];
@@ -108,4 +108,22 @@ test("runs at most 4 requests at once, and follows at most 20 payers", async () 
   expect(log.history).toHaveLength(21);
   const twenty = world(listed.slice(0, 20));
   expect((await loadAnalysis(statement(listed.slice(0, 20)), "statement", twenty.deps)).result).toBe("clear");
+});
+
+test("rememberHistory asks for each account's history only once", async () => {
+  const { deps, log } = world([pay(CLIENT, ME, "1")]);
+  const reader = rememberHistory(deps.reader);
+  const [a, b] = await Promise.all([reader.history(ME, 5), reader.history(ME, 5)]);
+  expect(a).toBe(b);
+  await reader.history(ME, 6);
+  await reader.history(CLIENT, 5);
+  expect(log.history).toEqual([ME, ME, CLIENT]);
+  expect(await reader.isBusy(ME)).toBe(false);
+});
+
+test("unconfirmed payers are checked for being busy, contracts aren't", async () => {
+  const listed = [pay(CLIENT, ME, "1"), pay(PAYER_CONTRACT, ME, "1")];
+  const { deps, log } = world(listed, { confirmed: false });
+  await loadAnalysis(statement(listed), "statement", deps);
+  expect(log.busy).toEqual([CLIENT]);
 });

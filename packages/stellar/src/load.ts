@@ -1,5 +1,5 @@
 import {
-  MAX_PAYERS, analyse, fingerprint, middleAccounts, windowStart,
+  MAX_PAYERS, analyse, choosePayments, fingerprint, middleAccounts, windowStart,
   type Analysis, type AnalysisInput, type Listed, type Network, type Statement,
 } from "@paidtrail/core";
 import { NETWORKS } from "./config.ts";
@@ -18,6 +18,21 @@ export const defaultDeps = (network: Network): Deps => ({
   contract: network === "testnet" && NETWORKS.testnet.contract ? new PaidtrailContract("testnet") : null,
   now: () => Math.floor(Date.now() / 1000),
 });
+
+/** Keeps each history, so choosing payments and checking them reads it only once. */
+export function rememberHistory(reader: Deps["reader"]): Deps["reader"] {
+  const kept = new Map<string, ReturnType<HorizonReader["history"]>>();
+  return {
+    history: (account, since) => {
+      const key = `${account}:${since}`;
+      if (!kept.has(key)) kept.set(key, reader.history(account, since));
+      return kept.get(key)!;
+    },
+    payment: (id) => reader.payment(id),
+    origin: (account) => reader.origin(account),
+    isBusy: (account) => reader.isBusy(account),
+  };
+}
 
 /** Runs at most `size` jobs at once, to stay within the public servers' limits. */
 function limiter(size: number) {
@@ -65,7 +80,26 @@ export async function loadAnalysis(statement: Statement, mode: AnalysisInput["mo
     collect(accounts, (payer) => reader.origin(payer)),
     contract ? collect(payers, (payer) => contract.confirmation(payer, statement.account)) : {},
   ]);
-  const busy = await collect(middleAccounts(history, payerHistories, statement.account), (via) => reader.isBusy(via));
+  const unconfirmed = accounts.filter((payer) => !(confirmations as Record<string, unknown>)[payer]);
+  const busy = await collect([...new Set([...middleAccounts(history, payerHistories, statement.account), ...unconfirmed])], (account) => reader.isBusy(account));
 
   return analyse({ statement, mode, history, listed, payerHistories, origins, busy, confirmations, record, now: deps.now() });
+}
+
+/** With the 90-day look-back, this just fits the year that Stellar's public server keeps. */
+const CHECK_PERIOD = 274 * 86_400;
+
+export type AccountCheck = { analysis: Analysis; from: number; to: number; total: number };
+
+/** Checks any account's recent USDC and EURC income. Nothing is published. */
+export async function checkAccount(network: Network, account: string): Promise<AccountCheck | "empty" | "unreadable"> {
+  const deps = defaultDeps(network);
+  const reader = rememberHistory(deps.reader);
+  const to = deps.now();
+  const from = to - CHECK_PERIOD;
+  const draft: Statement = { v: 1, network, contract: NETWORKS[network].contract ?? "", account, from, to, payments: [], issued: to };
+  const history = await reader.history(account, windowStart(draft));
+  const { ids, total } = choosePayments(history, network, from, to);
+  if (!ids.length) return history.complete ? "empty" : "unreadable";
+  return { analysis: await loadAnalysis({ ...draft, payments: ids }, "preview", { ...deps, reader }), from, to, total };
 }

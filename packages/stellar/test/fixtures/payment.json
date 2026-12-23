@@ -1,0 +1,14 @@
+{
+  "id": "284115505425358859",
+  "type": "payment",
+  "created_at": "2026-12-23T17:03:14Z",
+  "transaction_hash": "9220f2187faa33cc0ea76c2585066a672c4bdfe572bef7dae959a59a7b1a2639",
+  "transaction_successful": true,
+  "source_account": "GCNNQGJYBBQNFBGECQY4Y6ZPUHCELR4OC3QBK5Z2MY3ASE7SLC7JJ2PQ",
+  "from": "GCNNQGJYBBQNFBGECQY4Y6ZPUHCELR4OC3QBK5Z2MY3ASE7SLC7JJ2PQ",
+  "to": "GAIA3WQBHZT6I5WDVI3AHCZHN3DPD3ATC5TDF5RH255VZBJMW6LX7RMB",
+  "amount": "0.0000036",
+  "asset_type": "credit_alphanum4",
+  "asset_code": "LFI",
+  "asset_issuer": "GDX4QYQYGNMZXFTYLFZWUJSP32ASCBVQVOIRV55IVMDZKTRSYGZ3TWNJ"
+}

@@ -1,0 +1,51 @@
+{
+  "id": "284115501130182657",
+  "type": "invoke_host_function",
+  "created_at": "2026-12-23T17:03:09Z",
+  "transaction_hash": "a4bfdfb4857372782361d7909d6b6afb2f961a3afd073b78976004ec5fa6b7d5",
+  "transaction_successful": true,
+  "source_account": "GAMNA2Q6NTZSUBLMEXLTIXYORE7OXJJBMEGIX7T2OXDAKIA7CCKN4RJV",
+  "asset_balance_changes": [
+    {
+      "asset_type": "credit_alphanum12",
+      "asset_code": "USDCALLCCTP",
+      "asset_issuer": "GB3UMCNEOACBUEQVDASNHXR54QWPHC2YYRR2FT2RII23QUTTUNVXACIN",
+      "type": "burn",
+      "from": "CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL",
+      "amount": "16.2181150"
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "mint",
+      "to": "CBZL2IH7F6BIDAA3WBNXYKIXSATJGMSW7K5P5MJ6STX5RXN47TZJDF5T",
+      "amount": "16.2181150"
+    },
+    {
+      "asset_type": "credit_alphanum12",
+      "asset_code": "USDCALLCCTP",
+      "asset_issuer": "GB3UMCNEOACBUEQVDASNHXR54QWPHC2YYRR2FT2RII23QUTTUNVXACIN",
+      "type": "burn",
+      "from": "CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL",
+      "amount": "0.0021080"
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "mint",
+      "to": "GBICEF24L2X36FCOAQ4WNYPUK5M3R4XJKWRIX4MECTG3RKMLUM7GOHOR",
+      "amount": "0.0021080"
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "CBZL2IH7F6BIDAA3WBNXYKIXSATJGMSW7K5P5MJ6STX5RXN47TZJDF5T",
+      "to": "GAMNA2Q6NTZSUBLMEXLTIXYORE7OXJJBMEGIX7T2OXDAKIA7CCKN4RJV",
+      "amount": "16.2181150"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "284115505425178625",
+  "type": "path_payment_strict_send",
+  "created_at": "2026-12-23T17:03:14Z",
+  "transaction_hash": "984beb1c48b5e869a16e738204c8b623c32430299e25171434b98b3dd957eaf5",
+  "transaction_successful": true,
+  "source_account": "GAJB4STREIY4HVBWQQLQTR2NBCXOXHNOSTSFZGHCNNR66JXFRIVOZGEG",
+  "from": "GAJB4STREIY4HVBWQQLQTR2NBCXOXHNOSTSFZGHCNNR66JXFRIVOZGEG",
+  "to": "GDR5SCMWBJV6DQ5ZW3U5T5ARX5WE32EP4MHBBUJY22WPQV44B26DSRHS",
+  "amount": "21.7035773",
+  "asset_type": "credit_alphanum4",
+  "asset_code": "USDZ",
+  "asset_issuer": "GAKTLPC4ZV37SSCITQ5IS5AQ4WPF4CF4VZJQPPAROSGXMYOATF5U6XPR",
+  "source_amount": "20.2300000",
+  "source_asset_type": "credit_alphanum4",
+  "source_asset_code": "EURZ",
+  "source_asset_issuer": "GAM5BKSKTHYS6IE4OUHCISGI6YVH75XIMOCG4RB5TR74KZDJRSNKEURZ"
+}

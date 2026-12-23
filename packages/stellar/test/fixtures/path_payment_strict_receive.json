@@ -1,0 +1,18 @@
+{
+  "id": "284115501129510930",
+  "type": "path_payment_strict_receive",
+  "created_at": "2026-12-23T17:03:09Z",
+  "transaction_hash": "5120f0f4133997584036e63040a0400d3702524938893eea0e00cd3940e78c6a",
+  "transaction_successful": true,
+  "source_account": "GCNQDV36RKUGYIYPR334DTCJGMYYQ6D2L7JCLTW4M2NOQEM66XPO73FF",
+  "from": "GCNQDV36RKUGYIYPR334DTCJGMYYQ6D2L7JCLTW4M2NOQEM66XPO73FF",
+  "to": "GCNQDV36RKUGYIYPR334DTCJGMYYQ6D2L7JCLTW4M2NOQEM66XPO73FF",
+  "amount": "0.0000777",
+  "asset_type": "credit_alphanum4",
+  "asset_code": "XRP",
+  "asset_issuer": "GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5",
+  "source_amount": "2.5953467",
+  "source_asset_type": "credit_alphanum12",
+  "source_asset_code": "twXh5",
+  "source_asset_issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+}

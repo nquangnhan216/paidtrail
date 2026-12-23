@@ -1,0 +1,12 @@
+{
+  "id": "284115505425240065",
+  "type": "payment",
+  "created_at": "2026-12-23T17:03:14Z",
+  "transaction_hash": "c64207acda11acd382eeba83e0915d1eb8fb3e689f2d32a50fabcc8a9a21b864",
+  "transaction_successful": true,
+  "source_account": "GCVD2UETBLBITACCVILRAIS4MSJP372S3JUBO7GZJQFP72VPFPC6YWCP",
+  "from": "GCVD2UETBLBITACCVILRAIS4MSJP372S3JUBO7GZJQFP72VPFPC6YWCP",
+  "to": "GAA4CQYWY5WVYO7AF6NKV6GQHTVA56EJM3UGKF675PH2QGFMCIVKMROQ",
+  "amount": "0.0001000",
+  "asset_type": "native"
+}

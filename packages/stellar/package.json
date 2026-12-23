@@ -1,0 +1,2 @@
+{ "name": "@paidtrail/stellar", "version": "0.1.0", "private": true, "type": "module", "exports": "./src/index.ts", "scripts": { "test": "vitest run" },
+  "dependencies": { "@paidtrail/core": "0.1.0", "@stellar/stellar-sdk": "17.5.0" } }

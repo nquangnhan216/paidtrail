@@ -15,7 +15,7 @@ export type Services = {
   wallet: Wallet;
   history(account: string, since: number): Promise<History>;
   load: Load;
-  contract: Pick<PaidtrailContract, "confirmation" | "confirm" | "withdraw" | "publish" | "cancel">;
+  contract: Pick<PaidtrailContract, "confirmation" | "confirm" | "withdraw" | "publish" | "cancel" | "record">;
   now(): number;
 };
 
@@ -55,7 +55,7 @@ export async function send({ wallet }: Services, action: () => Promise<string>):
     return await action();
   } catch (error) {
     const detail = error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error);
-    if (/declin|reject|denied|cancel|clos/i.test(detail)) throw new Error("The request was refused in your wallet, so nothing was sent. You can try again.");
+    if (/declin|reject|denied|cancell?ed|user clos|closed the/i.test(detail)) throw new Error("The request was refused in your wallet, so nothing was sent. You can try again.");
     throw new Error(`It didn't go through. You can try again. Details: ${detail.slice(0, 160)}`);
   }
 }

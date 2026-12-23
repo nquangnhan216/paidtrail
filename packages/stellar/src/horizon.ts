@@ -1,4 +1,4 @@
-import { parseAmount, type Asset, type History, type Listed, type Network, type Origin, type Transfer } from "@paidtrail/core";
+import { isTrusted, parseAmount, type Asset, type History, type Listed, type Network, type Origin, type Transfer } from "@paidtrail/core";
 import { NETWORKS } from "./config.ts";
 
 type Fetcher = typeof fetch;
@@ -34,6 +34,12 @@ export function toTransfers(record: unknown): Transfer[] {
         change.type === "transfer"
           ? [{ ...base, id: `${r.id}:${index}`, from: change.from, to: change.to, asset: toAsset(change), amount: parseAmount(change.amount), kind: "contract" }]
           : []);
+    case "create_claimable_balance": {
+      const [code, issuer] = String(r.asset).split(":");
+      const asset = issuer ? { code: code!, issuer } : XLM;
+      return (r.claimants as Raw[]).map((claimant, index) =>
+        ({ ...base, id: `${r.id}:${index}`, from: r.source_account, to: claimant.destination, asset, amount: parseAmount(r.amount), kind: "claimable" }));
+    }
     default:
       return [];
   }
@@ -42,12 +48,14 @@ export function toTransfers(record: unknown): Transfer[] {
 class NotFound extends Error {}
 
 export class HorizonReader {
+  readonly #network: Network;
   readonly #base: string;
   readonly #fetch: Fetcher;
   readonly #wait: Wait;
   #oldest: Promise<number> | undefined;
 
   constructor(network: Network, fetcher: Fetcher = (...args) => fetch(...args), wait: Wait = (ms) => new Promise((done) => setTimeout(done, ms))) {
+    this.#network = network;
     this.#base = NETWORKS[network].horizon;
     this.#fetch = fetcher;
     this.#wait = wait;
@@ -83,27 +91,30 @@ export class HorizonReader {
     return this.#oldest;
   }
 
-  /** Everything that moved in or out of an account since a time, newest first. */
+  /**
+   * Everything that moved in or out of an account since a time, newest first.
+   * Reads operations, because Horizon's payments list leaves out claimable balances.
+   */
   async history(account: string, since: number): Promise<History> {
     const transfers: Transfer[] = [];
     const result = (complete: boolean, coveredFrom: number): History => ({ account, transfers, complete, coveredFrom });
     let read = 0;
     let cursor = "";
-    let last: Raw | undefined;
+    let created = false;
     let earliest = Math.floor(Date.now() / 1000);
     try {
       while (read < MAX_RECORDS) {
-        const records = await this.#records(`/accounts/${account}/payments?limit=${PAGE}&order=desc${cursor && `&cursor=${cursor}`}`);
+        const records = await this.#records(`/accounts/${account}/operations?limit=${PAGE}&order=desc${cursor && `&cursor=${cursor}`}`);
         for (const record of records) {
           const at = toSeconds(record.created_at);
           if (at < since) return result(true, since);
           transfers.push(...toTransfers(record).filter((t) => t.from === account || t.to === account));
           earliest = at;
-          last = record;
+          created ||= record.type === "create_account" && record.account === account;
         }
         read += records.length;
         if (records.length < PAGE) {
-          if (last?.type === "create_account" && last.account === account) return result(true, since);
+          if (created) return result(true, since);
           const oldest = await this.#oldestTime();
           return oldest <= since ? result(true, since) : result(false, oldest);
         }
@@ -120,7 +131,7 @@ export class HorizonReader {
     try {
       const record = await this.#get(`/operations/${id.split(":")[0]}`);
       if (record.transaction_successful === false) return "failed";
-      return toTransfers(record).find((t) => t.id === id) ?? "missing";
+      return toTransfers(record).find((t) => t.id === id && t.kind !== "claimable") ?? "missing";
     } catch (error) {
       return error instanceof NotFound ? "missing" : "unknown";
     }
@@ -130,7 +141,8 @@ export class HorizonReader {
   async origin(account: string): Promise<Origin> {
     if (account.startsWith("C")) return { kind: "unknown" };
     try {
-      const [first] = await this.#records(`/accounts/${account}/operations?limit=1&order=asc`);
+      // A sponsored account's first operation is the sponsorship, but its first payment is still its creation.
+      const [first] = await this.#records(`/accounts/${account}/payments?limit=1&order=asc`);
       if (!first) return { kind: "unknown" };
       return first.type === "create_account" && first.account === account ? { kind: "created-by", funder: first.funder } : { kind: "older" };
     } catch {
@@ -138,12 +150,13 @@ export class HorizonReader {
     }
   }
 
-  /** True for accounts that deal with many others, such as exchanges. */
+  /** True for accounts that deal with many others, such as exchanges. Tiny amounts and made-up tokens don't count. */
   async isBusy(account: string): Promise<boolean | "unknown"> {
     if (account.startsWith("C")) return "unknown";
     try {
       const transfers = (await this.#records(`/accounts/${account}/payments?limit=${PAGE}&order=desc`)).flatMap(toTransfers);
-      const others = new Set(transfers.filter((t) => t.from === account || t.to === account).map((t) => (t.from === account ? t.to : t.from)));
+      const worthwhile = (t: Transfer) => t.amount !== null && (t.asset.issuer === null ? t.amount >= parseAmount("5") : isTrusted(this.#network, t.asset) && t.amount >= parseAmount("1"));
+      const others = new Set(transfers.filter((t) => (t.from === account || t.to === account) && worthwhile(t)).map((t) => (t.from === account ? t.to : t.from)));
       others.delete(account);
       return others.size >= BUSY;
     } catch {

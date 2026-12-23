@@ -77,7 +77,7 @@ async function lookalike(): Promise<Case> {
 function check(label: string, a: Analysis, expected: { result: Analysis["result"]; finding?: [CheckId, string]; confirmed?: number }): boolean {
   const found = !expected.finding || a.findings.some((f) => f.check === expected.finding![0] && f.level === expected.finding![1]);
   const ok = a.result === expected.result && found && (expected.confirmed === undefined || a.confirmedPayers === expected.confirmed);
-  console.log(`\n${ok ? "PASS" : "FAIL"}  ${label}: ${RESULT_TEXT[a.result]} (${a.confirmedPayers} of ${a.payers.length} payers confirmed)`);
+  console.log(`\n${ok ? "PASS" : "FAIL"}  ${label}: ${RESULT_TEXT[a.result]} (${a.confirmedPayers} of ${a.payers.length} ${a.payers.length === 1 ? "payer" : "payers"} confirmed)`);
   for (const f of a.findings) if (!ok || !["ok", "note"].includes(f.level)) console.log(`      ${f.level}: ${f.message}`);
   if (!ok) console.log(`      Expected: ${JSON.stringify(expected)}`);
   return ok;

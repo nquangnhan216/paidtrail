@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { decodeStatement, fingerprint, parseAmount, type Asset, type Confirmation, type History, type Transfer } from "@paidtrail/core";
+import { decodeStatement, fingerprint, parseAmount, type Asset, type Confirmation, type History, type StatementRecord, type Transfer } from "@paidtrail/core";
 import { NETWORKS } from "@paidtrail/stellar";
 import { ConfirmPage } from "../src/pages/Confirm.tsx";
 import { CreatePage } from "../src/pages/Create.tsx";
@@ -27,6 +27,7 @@ function services(transfers: Transfer[], change: Partial<Services["wallet"]> = {
     withdraw: vi.fn(async () => { current = null; return "txhash"; }),
     publish: vi.fn(async () => "txhash"),
     cancel: vi.fn(async () => "txhash"),
+    record: vi.fn(async (): Promise<StatementRecord | null> => null),
   };
   const history = vi.fn(async (account: string, since: number): Promise<History> => ({ account, transfers, complete: true, coveredFrom: since }));
   const load = vi.fn(async () => analysis("warning"));
@@ -216,4 +217,24 @@ test("says that wallets are opening, because the list can take a few seconds", a
   expect((screen.getByRole("button", { name: "Opening wallets…" }) as HTMLButtonElement).disabled).toBe(true);
   open(ME);
   await screen.findByRole("button", { name: "Tick all" });
+});
+
+test("if publishing worked but the answer was lost, the link still appears", async () => {
+  const s = services([pay(CLIENT, "10")]);
+  s.contract.publish.mockRejectedValueOnce(new Error("Failed to fetch"));
+  s.contract.record.mockResolvedValueOnce({ publishedAt: AT, expiresAt: AT + 80 * DAY, cancelled: false });
+  await toPreview(s);
+  await click("Publish statement");
+  await screen.findByLabelText("Statement link");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a dropped connection isn't blamed on the wallet", async () => {
+  const s = services([pay(CLIENT, "10")]);
+  s.contract.publish.mockRejectedValueOnce(new Error("Connection closed"));
+  await toPreview(s);
+  await click("Publish statement");
+  const alert = (await screen.findByRole("alert")).textContent!;
+  expect(alert).not.toContain("refused");
+  expect(alert).toContain("You can try again");
 });

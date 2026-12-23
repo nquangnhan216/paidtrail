@@ -20,7 +20,9 @@ export class LinkError extends Error {
 
 /** Removes characters that are invisible or reorder text, so a name can't disguise itself. */
 export function cleanName(text: string): string {
-  const visible = text.replace(/\s+/g, " ").replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}]/gu, "");
+  const visible = text.normalize("NFC").replace(/\s+/g, " ").replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}]/gu, "")
+    // More than two accents on one letter could be drawn over other text.
+    .replace(/(\p{M}{2})\p{M}+/gu, "$1");
   return [...visible.trim()].slice(0, MAX_NAME).join("").trim();
 }
 
@@ -75,7 +77,8 @@ const isPaymentId = (value: unknown) => typeof value === "string" && /^[1-9]\d{0
 function findFault(s: Record<string, unknown>): string | null {
   if (s.v !== 1) return "it uses an unknown version";
   if (Object.keys(s).some((key) => !(KEYS as readonly string[]).includes(key))) return "it has unexpected fields";
-  if (s.network !== "testnet" && s.network !== "public") return "it names an unknown network";
+  // Nobody can publish on mainnet yet, so a mainnet link can only be a forgery.
+  if (s.network !== "testnet") return "statements can only be published on testnet";
   if (typeof s.account !== "string" || !/^G[A-Z2-7]{55}$/.test(s.account)) return "the account isn't valid";
   if (!isTime(s.from) || !isTime(s.to) || !isTime(s.issued)) return "a date isn't valid";
   if (s.from > s.to || s.to - s.from > MAX_PERIOD) return "the period isn't valid";
@@ -99,7 +102,7 @@ export function decodeStatement(text: string, expectedContract: string): Stateme
 /** Payments that can count as income: USDC or EURC from someone else, in the period. Newest first, at most 200. */
 export function choosePayments(history: History, network: Network, from: number, to: number): { ids: string[]; total: number } {
   const chosen = history.transfers
-    .filter((t) => t.to === history.account && t.from !== history.account && !!t.amount && isTrusted(network, t.asset) && t.at >= from && t.at <= to)
+    .filter((t) => t.kind !== "claimable" && t.to === history.account && t.from !== history.account && !!t.amount && isTrusted(network, t.asset) && t.at >= from && t.at <= to)
     .sort((a, b) => b.at - a.at);
   return { ids: chosen.slice(0, MAX_PAYMENTS).map((t) => t.id), total: chosen.length };
 }

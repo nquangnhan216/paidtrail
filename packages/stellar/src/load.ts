@@ -1,5 +1,5 @@
 import {
-  MAX_PAYERS, analyse, choosePayments, fingerprint, middleAccounts, windowStart,
+  MAX_PAYERS, analyse, choosePayments, countedPayments, fingerprint, middleAccounts, windowStart,
   type Analysis, type AnalysisInput, type Listed, type Network, type Statement,
 } from "@paidtrail/core";
 import { NETWORKS } from "./config.ts";
@@ -68,17 +68,16 @@ export async function loadAnalysis(statement: Statement, mode: AnalysisInput["mo
       : ("unknown" as const),
   ]);
 
-  const known = new Map(history.transfers.map((t) => [t.id, t]));
+  const known = new Map(history.transfers.filter((t) => t.kind !== "claimable").map((t) => [t.id, t]));
   const lookedUp = await collect<Listed>(statement.payments.filter((id) => !known.has(id)), (id) => reader.payment(id));
   const listed = Object.fromEntries(statement.payments.map((id) => [id, known.get(id) ?? lookedUp[id]!]));
 
-  const payers = [...new Set(Object.values(listed).flatMap((t) =>
-    typeof t === "object" && t.to === statement.account && t.from !== statement.account ? [t.from] : []))].slice(0, MAX_PAYERS);
+  const payers = [...new Set(countedPayments(statement, listed).map((t) => t.from))].slice(0, MAX_PAYERS);
   const accounts = payers.filter((payer) => !isContract(payer));
   const [payerHistories, origins, confirmations] = await Promise.all([
     collect(accounts, (payer) => reader.history(payer, since)),
     collect(accounts, (payer) => reader.origin(payer)),
-    contract ? collect(payers, (payer) => contract.confirmation(payer, statement.account)) : {},
+    contract ? collect(payers, (payer) => contract.confirmation(payer, statement.account)) : Object.fromEntries(payers.map((payer) => [payer, null])),
   ]);
   const unconfirmed = accounts.filter((payer) => !(confirmations as Record<string, unknown>)[payer]);
   const busy = await collect([...new Set([...middleAccounts(history, payerHistories, statement.account), ...unconfirmed])], (account) => reader.isBusy(account));

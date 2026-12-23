@@ -177,7 +177,17 @@ function Publish({ services, signer, draft }: { services: Services; signer: Sign
   const publish = () => {
     const until = services.now() + VALID_FOR;
     setExpires(until);
-    return run((hash) => services.contract.publish(signer, hash, until), "published");
+    return run(async (hash) => {
+      try {
+        return await services.contract.publish(signer, hash, until);
+      } catch (error) {
+        // The transaction may have gone through even though the answer was lost.
+        const record = await services.contract.record(signer.address, hash);
+        if (!record || record === "unknown" || record.cancelled) throw error;
+        setExpires(record.expiresAt);
+        return hash;
+      }
+    }, "published");
   };
 
   const requests = useMemo(() => {

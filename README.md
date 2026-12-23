@@ -45,8 +45,8 @@ There is no server and no database. The statement travels in the part of the lin
 | Statement | Edited, cancelled or expired statements, and ones the account's owner never published |
 | Payments | Payments that don't exist, failed, went to someone else, or fall outside the period |
 | Token | Lookalikes. Anyone can issue a token called USDC, so the issuer has to be Circle |
-| Direct loop | The freelancer sent the payer 10% or more of what the payer paid them |
-| One-step loop | The same, but through one other account |
+| Direct loop | The freelancer sent the payer 10% or more of what the payer paid them, including as a claimable balance |
+| One-step loop | The same, but through one other account. Small amounts by different routes are added up |
 | Payer origin | The freelancer created the payer's account |
 | Confirmation | Payers who haven't confirmed, or whose confirmation doesn't cover every payment |
 | Left out | Other USDC or EURC received in the same period but not listed |
@@ -56,7 +56,10 @@ Loop checks look back 90 days before the period, and forward to the moment of re
 ### What it can't see
 
 - Money that went through an exchange. Exchanges mix everyone's money, so the trail stops there.
+  A loop through an account that looks like an exchange shows as "Not fully checked".
 - Longer loops, through two or more accounts.
+- Money sent back more than 90 days before the period.
+- Value passed back in other ways, such as a trade at a made-up price.
 - Agreements or cash outside Stellar.
 - Who really controls an account. A payer could be a friend, or the same person.
 
@@ -112,7 +115,7 @@ stellar contract deploy --wasm target/wasm32v1-none/release/paidtrail.wasm --sou
 - Claimable balances aren't counted as income.
 - The contract hasn't been audited.
 - Stellar's public server keeps about a year of mainnet history. A period starting more than about nine months ago shows as "Not fully checked".
-- Very busy accounts take a minute or two to check, and only their newest 5,000 records are read.
+- Very busy accounts take a minute or two to check, and only their newest 5,000 operations are read.
 - Anyone could copy this site and make a version that always passes. Readers should check the web address.
 
 ## Related projects

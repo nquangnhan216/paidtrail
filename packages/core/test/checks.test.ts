@@ -120,13 +120,31 @@ describe("money sent round through one account", () => {
     expect(levels(small("5000", "99.9999999"), "one-step-loop")).toEqual(["note"]);
     expect(levels(small("99.9999999", "5000"), "one-step-loop")).toEqual(["note"]);
   });
-  test("needs the middle account to pay after it was paid", () => {
-    expect(paid1000(pay(MIDDLE, CLIENT, "500", USDC, T), pay(ME, MIDDLE, "500", USDC, T + 1)).result).toBe("clear");
+  test("counts in either order, so a friend can't front the money and be repaid", () => {
+    expect(paid1000(pay(MIDDLE, CLIENT, "500", USDC, T), pay(ME, MIDDLE, "500", USDC, T + 1)).result).toBe("warning");
   });
-  test("through a busy account is only a note", () => {
+  test("through a busy account can't be judged, unless it's small", () => {
     const a = loop((i) => { i.busy[MIDDLE] = true; });
-    expect(a.result).toBe("clear");
-    expect(levels(a, "one-step-loop")).toEqual(["note"]);
+    expect(a.result).toBe("incomplete");
+    expect(levels(a, "one-step-loop")).toEqual(["unknown"]);
+    const small = run({ listed: [pay(CLIENT, ME, "1000")], others: [pay(ME, MIDDLE, "50", USDC, T), pay(MIDDLE, CLIENT, "50", USDC, T)], change: (i) => { i.busy[MIDDLE] = true; } });
+    expect([small.result, ...levels(small, "one-step-loop")]).toEqual(["clear", "note"]);
+  });
+  test("can't be split across many accounts", () => {
+    const via = [..."FGHIJKLMNOP"].map((l) => "G" + l.repeat(55));
+    const split = (each: string, asset = USDC, accounts = via) => paid1000(...accounts.flatMap((x) => [pay(ME, x, each, asset, T), pay(x, CLIENT, each, asset, T + 1)]));
+    expect(split("90").result).toBe("warning");
+    expect(split("90").findings.filter((f) => f.level === "warning")).toHaveLength(11);
+    expect(split("4", XLM, via.slice(0, 2)).result).toBe("warning");
+    expect(split("9").result).toBe("clear");
+  });
+  test("adds up with money sent straight back", () => {
+    const a = paid1000(pay(ME, CLIENT, "60"), pay(ME, MIDDLE, "60", USDC, T), pay(MIDDLE, CLIENT, "60", USDC, T + 1));
+    expect([a.result, ...levels(a, "direct-loop"), ...levels(a, "one-step-loop")]).toEqual(["warning", "warning", "warning"]);
+  });
+  test("adds up with a busy route too, without calling it a warning", () => {
+    const a = run({ listed: [pay(CLIENT, ME, "1000")], others: [pay(ME, CLIENT, "60"), pay(ME, MIDDLE, "60", USDC, T), pay(MIDDLE, CLIENT, "60", USDC, T + 1)], change: (i) => { i.busy[MIDDLE] = true; } });
+    expect([a.result, ...levels(a, "direct-loop"), ...levels(a, "one-step-loop")]).toEqual(["incomplete", "note", "unknown"]);
   });
   test("stays a warning if we can't tell whether the account is busy", () => {
     expect(loop((i) => { i.busy[MIDDLE] = "unknown"; }).result).toBe("warning");
@@ -247,4 +265,47 @@ test("an unconfirmed payer that looks like an exchange is pointed out", () => {
   expect(message(note(false, false))).not.toContain("exchange");
   expect(message(note("unknown", false))).not.toContain("exchange");
   expect(message(note(true, true))).not.toContain("exchange");
+});
+
+describe("after review", () => {
+  test("a payment back that only the payer's history shows is still found", () => {
+    const back = pay(ME, CLIENT, "500");
+    const a = run({ listed: [pay(CLIENT, ME, "1000")], change: (i) => { i.payerHistories[CLIENT]!.transfers.push(back); i.history.complete = false; } });
+    expect([a.result, ...levels(a, "direct-loop")]).toEqual(["warning", "warning", "unknown"]);
+  });
+  test("an account the freelancer created is a warning whatever its first record says", () => {
+    for (const origin of [{ kind: "older" }, { kind: "created-by", funder: STRANGER }] as const) {
+      const a = run({ listed: [pay(CLIENT, ME, "1000")], others: [pay(ME, CLIENT, "0", XLM, FROM, "create")], change: (i) => { i.origins[CLIENT] = origin; } });
+      expect([a.result, ...levels(a, "origin")]).toEqual(["warning", "warning"]);
+    }
+  });
+  test("checks that couldn't run don't say they passed", () => {
+    const cut = run({ listed: honest(), change: (i) => { i.history.complete = false; i.history.coveredFrom = Date.UTC(2026, 10, 1) / 1000; } });
+    for (const check of ["direct-loop", "one-step-loop", "left-out"] as const) expect(levels(cut, check)).toEqual(["unknown"]);
+    expect(cut.findings.filter((f) => f.level === "unknown").every((f) => f.message.includes("1 November 2026"))).toBe(true);
+    const unread = run({ listed: honest(), change: (i) => { for (const id of i.statement.payments) i.listed[id] = "unknown"; } });
+    expect(levels(unread, "token")).toEqual(["unknown"]);
+    const missing = run({ listed: honest(), change: (i) => { for (const id of i.statement.payments) i.listed[id] = "missing"; } });
+    expect(levels(missing, "token")).toEqual(["note"]);
+  });
+  test("a payer's missing dates are named", () => {
+    const a = run({ listed: honest(), change: (i) => { Object.assign(i.payerHistories[CLIENT]!, { complete: false, coveredFrom: Date.UTC(2026, 10, 2) / 1000 }); } });
+    expect(a.findings.find((f) => f.level === "unknown")!.message).toContain("2 November 2026");
+  });
+  test("payers past the first 20 are described correctly", () => {
+    const listed = [..."BCDEFGHIJKLMNOPQRSTUV"].map((l) => pay("G" + l.repeat(55), ME, "1"));
+    const a = run({ listed, change: (i) => { delete i.payerHistories["G" + "V".repeat(55)]; } });
+    const f = a.findings.filter((x) => x.level === "unknown");
+    expect(f.map((x) => x.message)).toEqual([expect.stringContaining("first 20 payers")]);
+  });
+  test("money set aside for a payer to claim counts as sent back, but never as income", () => {
+    expect(paid1000(pay(ME, CLIENT, "500", USDC, FROM, "claimable")).result).toBe("warning");
+    expect(levels(paid1000(pay(STRANGER, ME, "500", USDC, FROM, "claimable")), "left-out")).toEqual(["ok"]);
+    const a = run({ listed: [pay(CLIENT, ME, "500", USDC, FROM, "claimable")] });
+    expect([a.result, a.payers.length]).toEqual(["problem", 0]);
+  });
+  test("the limits mention the look-back, trades and longer routes", () => {
+    const all = CANNOT_SEE.join(" ");
+    for (const words of ["90 days", "trade", "two or more accounts", "exchange"]) expect(all).toContain(words);
+  });
 });

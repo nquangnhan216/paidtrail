@@ -50,5 +50,8 @@ describe("cleanName", () => {
     expect(cleanName("  Linh\u200B \u202ETran\t ")).toBe("Linh Tran");
     expect(cleanName("Trần Thị Hồng")).toBe("Trần Thị Hồng");
     expect(cleanName(" \n ")).toBe("");
+    // Stacked accents can be drawn over the text above them.
+    expect(cleanName("a" + "\u0301".repeat(40) + "b").length).toBeLessThanOrEqual(4);
+    expect(cleanName("Hồng".normalize("NFD"))).toBe("Hồng".normalize("NFC"));
   });
 });

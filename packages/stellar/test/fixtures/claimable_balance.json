@@ -1,0 +1,19 @@
+{
+  "id": "284118168304578565",
+  "type": "create_claimable_balance",
+  "created_at": "2026-12-23T17:54:55Z",
+  "transaction_hash": "6848bb50c68f9e2d3d560efc1dd2c1f75af77ecd3bb56bdcd3c6283d4fe2822c",
+  "transaction_successful": true,
+  "source_account": "GD3ZN2T6QQMKLAGKKMWHHY4FITANVJBTREEJERHTWGWF2GSBPOSHGCLU",
+  "sponsor": "GD3ZN2T6QQMKLAGKKMWHHY4FITANVJBTREEJERHTWGWF2GSBPOSHGCLU",
+  "asset": "STARDUST:GD3ZN2T6QQMKLAGKKMWHHY4FITANVJBTREEJERHTWGWF2GSBPOSHGCLU",
+  "amount": "2.0263103",
+  "claimants": [
+    {
+      "destination": "GA2EBWK6UWE7NXJ2I36255SVCHXVWAL4JTTEVDSNZOAYDP4JPFMUP24A",
+      "predicate": {
+        "unconditional": true
+      }
+    }
+  ]
+}

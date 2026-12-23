@@ -40,7 +40,7 @@ const created = (n: number, account = ME, funder = other(9)) => ({
   id: String(n), type: "create_account", created_at: new Date((START + n) * 1000).toISOString(), transaction_hash: "tx" + n, transaction_successful: true,
   account, funder, starting_balance: "10.0000000",
 });
-const PAYMENTS = `/accounts/${ME}/payments`;
+const PAYMENTS = `/accounts/${ME}/operations`;
 /** The server's history starts at START. */
 const OLDEST = { "=/": { body: { history_elder_ledger: 7 } }, "/ledgers/7": { body: { closed_at: new Date(START * 1000).toISOString() } } };
 
@@ -100,7 +100,7 @@ describe("history", () => {
   test("leaves out transfers in the same contract call that don't touch the account", async () => {
     const r = fixture("contract_transfer");
     const account = "CDEXKHTLZ24O7OIKNCUMA6I4KFINHOQQAHZ3RNYUH3THVKAFDLOGAXIS";
-    const { reader } = server({ [`/accounts/${account}/payments`]: page([r, { ...payment(1), created_at: "2020-01-01T00:00:00Z" }]) });
+    const { reader } = server({ [`/accounts/${account}/operations`]: page([r, { ...payment(1), created_at: "2020-01-01T00:00:00Z" }]) });
     expect((await reader.history(account, seconds(r.created_at) - 1)).transfers.map((t) => t.id)).toEqual([`${r.id}:0`, `${r.id}:2`]);
   });
 
@@ -168,7 +168,7 @@ describe("single lookups", () => {
   });
 
   test("origin", async () => {
-    const lookup = (reply: Reply, account = ME) => server({ [`/accounts/${account}/operations`]: reply }).reader.origin(account);
+    const lookup = (reply: Reply, account = ME) => server({ [`/accounts/${account}/payments`]: reply }).reader.origin(account);
     expect(await lookup(page([created(1)]))).toEqual({ kind: "created-by", funder: other(9) });
     expect(await lookup(page([payment(1)]))).toEqual({ kind: "older" });
     expect(await lookup(page([created(1, other(3))]))).toEqual({ kind: "older" });
@@ -177,10 +177,17 @@ describe("single lookups", () => {
   });
 
   test("isBusy from 50 different counterparties", async () => {
-    const lookup = (count: number) => server({ [PAYMENTS]: page(Array.from({ length: 200 }, (_, i) => payment(i, other(i % count)))) }).reader.isBusy(ME);
+    const RECENT = `/accounts/${ME}/payments`;
+    const lookup = (count: number, change = {}) => server({ [RECENT]: page(Array.from({ length: 200 }, (_, i) => ({ ...payment(i, other(i % count)), amount: "5.0000000", ...change }))) }).reader.isBusy(ME);
     expect(await lookup(50)).toBe(true);
     expect(await lookup(49)).toBe(false);
-    expect(await server({ [PAYMENTS]: "offline" }).reader.isBusy(ME)).toBe("unknown");
+    expect(await server({ [RECENT]: "offline" }).reader.isBusy(ME)).toBe("unknown");
+    // Dust and made-up tokens are free, so they don't make an account look busy.
+    expect(await lookup(60, { amount: "4.9999999" })).toBe(false);
+    const usdc = { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" };
+    expect(await lookup(60, { ...usdc, amount: "1.0000000" })).toBe(true);
+    expect(await lookup(60, { ...usdc, amount: "0.9999999" })).toBe(false);
+    expect(await lookup(60, { ...usdc, asset_issuer: other(3), amount: "9000.0000000" })).toBe(false);
   });
 
   test("contracts are never looked up", async () => {
@@ -189,5 +196,35 @@ describe("single lookups", () => {
     expect(await reader.isBusy(contract)).toBe("unknown");
     expect(await reader.origin(contract)).toEqual({ kind: "unknown" });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("after review", () => {
+  test("money set aside as a claimable balance goes to everyone who can claim it", () => {
+    const r = fixture("claimable_balance");
+    const [code, issuer] = r.asset.split(":");
+    expect(toTransfers(r)).toMatchObject([{ from: r.source_account, to: r.claimants[0].destination, asset: { code, issuer }, amount: parseAmount(r.amount), kind: "claimable" }]);
+    const two = toTransfers({ ...r, asset: "native", claimants: [{ destination: other(1) }, { destination: other(2) }] });
+    expect(two.map((t) => [t.to, t.asset.code])).toEqual([[other(1), "XLM"], [other(2), "XLM"]]);
+    expect(new Set(two.map((t) => t.id)).size).toBe(2);
+  });
+
+  test("a claimable balance can't be looked up as a payment", async () => {
+    const r = fixture("claimable_balance");
+    expect(await server({ "/operations/": { body: r } }).reader.payment(r.id)).toBe("missing");
+  });
+
+  test("a sponsored account's creator is found", async () => {
+    const [sponsoring, creation] = fixture("sponsored_creation");
+    expect([sponsoring.type, creation.type]).toEqual(["begin_sponsoring_future_reserves", "create_account"]);
+    // Horizon's payments list starts with the creation. Its operations list starts with the sponsorship.
+    const { reader } = server({ [`/accounts/${creation.account}/payments`]: page([creation]), [`/accounts/${creation.account}/operations`]: page([sponsoring, creation]) });
+    expect(await reader.origin(creation.account)).toEqual({ kind: "created-by", funder: creation.funder });
+  });
+
+  test("a sponsored account's history is complete once its creation is reached", async () => {
+    const begin = { ...payment(7), type: "begin_sponsoring_future_reserves" };
+    const { reader } = server({ ...OLDEST, [PAYMENTS]: page([payment(9), created(8), begin]) });
+    expect(await reader.history(ME, START - 1000)).toMatchObject({ complete: true });
   });
 });

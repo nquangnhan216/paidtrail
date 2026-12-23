@@ -4,7 +4,7 @@ import { Mark } from "./Mark.tsx";
 const MEANING: Record<Analysis["result"], string> = {
   problem: "Something in this statement is wrong. Don't rely on it.",
   warning: "Some of the money may have come from the freelancer. Ask about it before you rely on this.",
-  incomplete: "Some checks couldn't be finished. Try again later, or ask about the parts marked below.",
+  incomplete: "Some checks couldn't be finished, so don't treat this as a pass. Ask about the parts marked “Not checked” below.",
   clear: "Every check ran and none of them found a sign of faked income. That isn't proof: read what these checks can't see.",
 };
 

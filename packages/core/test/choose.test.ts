@@ -15,3 +15,7 @@ test("keeps the newest 200", () => {
   const { ids, total } = choosePayments(history(many), "testnet", FROM, TO);
   expect([ids.length, total, ids.includes(many[2]!.id), ids.includes(many[3]!.id)]).toEqual([200, 203, false, true]);
 });
+
+test("money set aside to be claimed isn't offered as income", () => {
+  expect(choosePayments(history([pay(CLIENT, ME, "5", USDC, TO, "claimable")]), "testnet", FROM, TO).total).toBe(0);
+});

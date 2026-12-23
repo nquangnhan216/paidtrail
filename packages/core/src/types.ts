@@ -14,7 +14,7 @@ export type Transfer = {
   to: string;
   asset: Asset;
   amount: bigint | null;
-  kind: "payment" | "create" | "merge" | "contract";
+  kind: "payment" | "create" | "merge" | "contract" | "claimable";
 };
 
 /** What a statement link carries. It holds no amounts: those are read from the ledger. */

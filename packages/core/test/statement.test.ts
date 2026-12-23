@@ -65,6 +65,7 @@ describe("links", () => {
     ["a fractional time", { to: s.to + 0.5 }],
     ["a bad account", { account: "GABC" }],
     ["an unknown network", { network: "futurenet" }],
+    ["mainnet, where nobody can publish yet", { network: "public" }],
     ["an extra field", { verified: true }],
     ["another version", { v: 2 }],
     ["a name with hidden direction characters", { name: "\u202Eevil" }],
